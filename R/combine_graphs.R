@@ -102,51 +102,29 @@ combine_graphs <- function(
   # Get the edge data frame for graph `y`
   y_edges_df <- get_edge_df(y)
 
+  y_node_id_map <-
+    y_nodes_df |>
+    dplyr::select("id", "new_node_id")
+
   y_edges_df <-
+    y_edges_df |>
     dplyr::inner_join(
-      y_edges_df,
-      y_nodes_df,
+      y_node_id_map,
       by = c("from" = "id")) |>
     dplyr::rename(from_new = "new_node_id") |>
-    dplyr::select(-"type", -"label")
-
-  # Rename `id` if it has a `.x` suffix
-  if ("id.x" %in% colnames(y_edges_df)) {
-
-    y_edges_df <-
-      y_edges_df |>
-      dplyr::rename(id = "id.x")
-  }
-
-  y_edges_df <-
     dplyr::inner_join(
-      y_edges_df,
-      y_nodes_df,
+      y_node_id_map,
       by = c("to" = "id")) |>
-    dplyr::rename(to_new = "new_node_id") |>
-    dplyr::select(-"type", -"label")
-
-  # Rename `id` if it has a `.x` suffix
-  if ("id.x" %in% colnames(y_edges_df)) {
-
-    y_edges_df <-
-      y_edges_df |>
-      dplyr::rename(id = "id.x")
-  }
+    dplyr::rename(to_new = "new_node_id")
 
   # Copy new node IDs to `from` and `to` edge attrs
   y_edges_df$from <- y_edges_df$from_new
   y_edges_df$to <- y_edges_df$to_new
 
-  # Remove columns ending with `.x` or `_new`
+  # Remove temporary columns
   y_edges_df <-
     y_edges_df |>
-    dplyr::select(
-      !dplyr::ends_with(c(".x", "_new")))
-
-  # Rename column names with `.y` suffixes
-  colnames(y_edges_df) <-
-    gsub(".y$", "", colnames(y_edges_df))
+    dplyr::select(-"from_new", -"to_new")
 
   y_edges_df$id <- y_edges_df$id + edges_created
 
