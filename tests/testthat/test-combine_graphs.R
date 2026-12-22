@@ -79,3 +79,57 @@ test_that("graphs can be combined", {
   expect_equal(
     nrow(combined_graph_1$edges_df), 18)
 })
+
+test_that("graphs with labeled edges can be combined", {
+
+  a_graph <-
+    create_graph(
+      nodes_df = create_node_df(2),
+      edges_df = create_edge_df(1, 2, label = "y"))
+
+  b_graph <-
+    create_graph(
+      nodes_df = create_node_df(2),
+      edges_df = create_edge_df(1, 2, label = "n"))
+
+  c_graph <- combine_graphs(a_graph, b_graph)
+
+  expect_s3_class(c_graph, "dgr_graph")
+  expect_equal(c_graph$edges_df$id, c(1L, 2L))
+  expect_equal(c_graph$edges_df$from, c(1L, 3L))
+  expect_equal(c_graph$edges_df$to, c(2L, 4L))
+  expect_equal(c_graph$edges_df$label, c("y", "n"))
+
+  # Combining when only `y` has labeled edges preserves labels
+  unlabeled_x <-
+    create_graph(
+      nodes_df = create_node_df(2),
+      edges_df = create_edge_df(1, 2))
+
+  combined_xy <- combine_graphs(unlabeled_x, b_graph)
+  expect_equal(combined_xy$edges_df$label, c(NA_character_, "n"))
+
+  # Shared node and edge attribute names do not collide or overwrite edge attrs
+  a_rich <-
+    create_graph(
+      nodes_df = create_node_df(
+        2, type = "node_a", label = c("N1", "N2"), color = "blue"),
+      edges_df = create_edge_df(
+        1, 2, type = "edge_a", label = "y", color = "black"))
+
+  b_rich <-
+    create_graph(
+      nodes_df = create_node_df(
+        2, type = "node_b", label = c("N3", "N4"), color = "red"),
+      edges_df = create_edge_df(
+        1, 2, type = "edge_b", label = "n", color = "green"))
+
+  c_rich <- combine_graphs(a_rich, b_rich)
+
+  expect_equal(c_rich$nodes_df$type, c("node_a", "node_a", "node_b", "node_b"))
+  expect_equal(c_rich$nodes_df$label, c("N1", "N2", "N3", "N4"))
+  expect_equal(c_rich$nodes_df$color, c("blue", "blue", "red", "red"))
+  expect_equal(c_rich$edges_df$type, c("edge_a", "edge_b"))
+  expect_equal(c_rich$edges_df$label, c("y", "n"))
+  expect_equal(c_rich$edges_df$color, c("black", "green"))
+})
